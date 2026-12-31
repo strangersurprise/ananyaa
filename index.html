@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Happy Birthday — Coded in Flowers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&family=Montserrat:wght@900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      color: #ffffff;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Reel-proportioned cinema container that fills mobile and centers cleanly on desktop */
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 520px;
+      background: #000000;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top visual canvas (~68% height) */
+    .visual-wrap {
+      position: relative;
+      width: 100%;
+      flex: 1 1 68%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    canvas#scene {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* POV Overlay Banner */
+    .pov-bar {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      text-align: center;
+      padding: 10px 16px 8px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.92) 30%, #000000 100%);
+      margin-top: -18px;
+      font-size: clamp(14px, 3.8vw, 18px);
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      line-height: 1.35;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+      pointer-events: none;
+    }
+
+    .pov-bar .pov-tag {
+      color: #f6b6c2;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    /* Scrolling Python Code Terminal (~27% height) */
+    .code-panel {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 27vh;
+      min-height: 165px;
+      max-height: 245px;
+      background: #000000;
+      overflow: hidden;
+      padding: 0 18px;
+      pointer-events: none;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    }
+
+    .code-track {
+      will-change: transform;
+      font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+      font-size: clamp(10px, 2.55vw, 12.2px);
+      line-height: 1.62;
+      white-space: pre;
+    }
+
+    .code-line {
+      display: flex;
+      align-items: baseline;
+    }
+
+    .ln {
+      width: 26px;
+      flex-shrink: 0;
+      color: #3d383c;
+      text-align: right;
+      margin-right: 12px;
+      user-select: none;
+    }
+
+    .cm { color: #564f54; }          /* comment */
+    .kw { color: #e26d7a; }          /* def, for, in, return, while */
+    .fn { color: #f3e8ee; }          /* identifiers */
+    .st { color: #e7c07b; }          /* strings */
+    .nm { color: #d89b6e; }          /* numbers & constants */
+    .op { color: #9c8f96; }          /* punctuation */
+
+    /* Audio Control Pill */
+    .music-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 196, 210, 0.28);
+      background: rgba(15, 5, 8, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #ffe8ee;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .music-btn:hover {
+      background: rgba(45, 10, 18, 0.78);
+      border-color: rgba(255, 196, 210, 0.55);
+    }
+
+    .music-btn:active {
+      transform: scale(0.95);
+    }
+
+    .music-btn .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff5c7c;
+      box-shadow: 0 0 8px #ff5c7c;
+    }
+
+    .music-btn.playing .dot {
+      background: #ffd37d;
+      box-shadow: 0 0 10px #ffd37d;
+      animation: pulseDot 1.1s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.6; }
+    }
+
+    /* Tap-to-start subtle prompt (disappears once audio begins) */
+    .tap-hint {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 180, 195, 0.14);
+      border: 1px solid rgba(255, 190, 205, 0.25);
+      color: rgba(255, 232, 238, 0.9);
+      font-size: 11.5px;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      animation: fadePulse 2.2s ease-in-out infinite;
+      transition: opacity 0.5s ease;
+    }
+
+    .tap-hint.hidden {
+      opacity: 0;
+    }
+
+    @keyframes fadePulse {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <button class="music-btn" id="musicBtn" aria-label="Toggle birthday music">
+      <span class="dot"></span>
+      <span id="musicLabel">Tap for Music</span>
+    </button>
+
+    <div class="visual-wrap" id="visualWrap">
+      <canvas id="scene"></canvas>
+      <div class="tap-hint" id="tapHint">Tap anywhere to play birthday song</div>
+    </div>
+
+    <div class="pov-bar">
+      <span class="pov-tag">POV:</span> it's your birthday, so I coded it
+    </div>
+
+    <div class="code-panel">
+      <div class="code-track" id="codeTrack"></div>
+    </div>
+  </div>
+
+  <!-- Put your Punjabi birthday song in the same GitHub folder named song.mp3 -->
+  <audio id="bgMusic" src="song.mp3" loop preload="auto"></audio>
+
+  <script>
+    (() => {
+      // ==========================================================
+      // 1. CONFIGURATION (Match filenames in your GitHub repo)
+      // ==========================================================
+      const PHOTO_SRC = '52623.jpg';
+      const CYCLE_DURATION = 25.5; // Total seconds per full loop (matches video)
+      // Phase breakdown inside each 25.5s cycle:
+      // 0: HAPPY BIRTHDAY (0.0 -> 6.8s)
+      // 1: DIVE TRANSITION (6.8 -> 9.0s)
+      // 2: BEATING HEART   (9.0 -> 15.0s)
+      // 3: DIVE TRANSITION (15.0 -> 17.2s)
+      // 4: FLORAL PORTRAIT (17.2 -> 23.3s)
+      // 5: DIVE TRANSITION (23.3 -> 25.5s)
+      const PHASES = [
+        { name: 'text',     start: 0.0,  end: 6.8  },
+        { name: 'dive1',    start: 6.8,  end: 9.0  },
+        { name: 'heart',    start: 9.0,  end: 15.0 },
+        { name: 'dive2',    start: 15.0, end: 17.2 },
+        { name: 'portrait', start: 17.2, end: 23.3 },
+        { name: 'dive3',    start: 23.3, end: 25.5 },
+      ];
+
+      // ==========================================================
+      // 2. SCROLLING PYTHON CODE PANEL
+      // ==========================================================
+      const CODE_LINES = [
+        `<span class="cm"># ---- one flower is a list of petals</span>`,
+        `<span class="kw">def</span> <span class="fn">flower</span><span class="op">(</span><span class="fn">petals</span><span class="op">,</span> <span class="fn">threads</span><span class="op">):</span>`,
+        `    <span class="kw">for</span> <span class="fn">k</span> <span class="kw">in</span> <span class="fn">range</span><span class="op">(</span><span class="fn">petals</span><span class="op">):</span>`,
+        `        <span class="fn">a</span> <span class="op">=</span> <span class="fn">k</span> <span class="op">*</span> <span class="nm">TAU</span> <span class="op">/</span> <span class="fn">petals</span>`,
+        `        <span class="fn">petal</span><span class="op">(</span><span class="fn">angle</span><span class="op">=</span><span class="fn">a</span><span class="op">,</span> <span class="fn">curl</span><span class="op">=</span><span class="nm">0.75</span><span class="op">,</span> <span class="fn">open</span><span class="op">=</span><span class="kw">True</span><span class="op">)</span>`,
+        `    <span class="kw">for</span> <span class="fn">k</span> <span class="kw">in</span> <span class="fn">range</span><span class="op">(</span><span class="fn">threads</span><span class="op">):</span>`,
+        `        <span class="fn">thread</span><span class="op">(</span><span class="fn">angle</span><span class="op">=</span><span class="fn">k</span> <span class="op">*</span> <span class="nm">2.39996</span><span class="op">,</span> <span class="fn">tip</span><span class="op">=</span><span class="nm">GOLD</span><span class="op">)</span>`,
+        ``,
+        `<span class="cm"># ---- two words, 3711 flowers</span>`,
+        `<span class="kw">def</span> <span class="fn">happy_birthday</span><span class="op">():</span>`,
+        `    <span class="kw">for</span> <span class="fn">p</span><span class="op">,</span> <span class="fn">normal</span> <span class="kw">in</span> <span class="fn">surface</span><span class="op">(</span><span class="st">"HAPPY BIRTHDAY"</span><span class="op">):</span>`,
+        `        <span class="fn">flower</span><span class="op">(</span><span class="nm">6</span><span class="op">,</span> <span class="nm">7</span><span class="op">).</span><span class="fn">at</span><span class="op">(</span><span class="fn">p</span><span class="op">,</span> <span class="fn">facing</span><span class="op">=</span><span class="fn">normal</span><span class="op">)</span>`,
+        `    <span class="kw">return</span> <span class="fn">grow</span><span class="op">(</span><span class="fn">only</span><span class="op">,</span> <span class="fn">on</span><span class="op">=</span><span class="st">"BIRTHDAY.0"</span><span class="op">)</span>`,
+        ``,
+        `<span class="cm"># ---- a heart is x, y and a beat</span>`,
+        `<span class="kw">def</span> <span class="fn">heart</span><span class="op">(</span><span class="fn">t</span><span class="op">):</span>`,
+        `    <span class="fn">x</span> <span class="op">=</span> <span class="nm">16</span> <span class="op">*</span> <span class="fn">sin</span><span class="op">(</span><span class="fn">t</span><span class="op">) **</span> <span class="nm">3</span>`,
+        `    <span class="fn">y</span> <span class="op">=</span> <span class="nm">13</span><span class="op">*</span><span class="fn">cos</span><span class="op">(</span><span class="fn">t</span><span class="op">) -</span> <span class="nm">5</span><span class="op">*</span><span class="fn">cos</span><span class="op">(</span><span class="nm">2</span><span class="op">*</span><span class="fn">t</span><span class="op">) -</span> <span class="nm">2</span><span class="op">*</span><span class="fn">cos</span><span class="op">(</span><span class="nm">3</span><span class="op">*</span><span class="fn">t</span><span class="op">) -</span> <span class="fn">cos</span><span class="op">(</span><span class="nm">4</span><span class="op">*</span><span class="fn">t</span><span class="op">)</span>`,
+        `    <span class="kw">return</span> <span class="fn">inflate</span><span class="op">(</span><span class="fn">x</span><span class="op">,</span> <span class="fn">y</span><span class="op">,</span> <span class="fn">by</span><span class="op">=</span><span class="fn">beat</span><span class="op">(</span><span class="nm">107</span><span class="op">))</span>`,
+        ``,
+        `<span class="cm"># ---- her, made of what she grew</span>`,
+        `<span class="kw">def</span> <span class="fn">her</span><span class="op">():</span>`,
+        `    <span class="fn">hair</span> <span class="op">=</span> <span class="fn">curls</span><span class="op">(</span><span class="fn">flowers</span><span class="op">,</span> <span class="fn">wind</span><span class="op">=</span><span class="nm">0.04</span><span class="op">)</span>`,
+        `    <span class="fn">eyes</span><span class="op">.</span><span class="fn">open</span><span class="op">(</span><span class="fn">on</span><span class="op">=</span><span class="fn">beat</span><span class="op">)</span>`,
+        `    <span class="kw">return</span> <span class="fn">face</span><span class="op">(</span><span class="fn">petals</span><span class="op">) +</span> <span class="fn">hair</span>`,
+        ``,
+        `<span class="cm"># ---- what is inside</span>`,
+        `<span class="kw">def</span> <span class="fn">inside</span><span class="op">(</span><span class="fn">depth</span><span class="op">):</span>`,
+        `    <span class="fn">only</span> <span class="op">=</span> <span class="fn">flower</span><span class="op">(</span><span class="nm">60</span><span class="op">,</span> <span class="nm">122</span><span class="op">)</span>      <span class="cm"># one light, in the dark</span>`,
+        `    <span class="fn">only</span><span class="op">.</span><span class="fn">root</span> <span class="op">=</span> <span class="kw">lambda</span><span class="op">:</span> <span class="fn">next</span><span class="op">(</span><span class="fn">happy_birthday</span><span class="op">,</span> <span class="fn">heart</span><span class="op">,</span> <span class="fn">her</span><span class="op">)</span>`,
+        `    <span class="kw">return</span> <span class="fn">only</span>`,
+        ``,
+        `<span class="cm"># I wished it once, in flowers.</span>`,
+        `<span class="cm"># I keep celebrating it inside every one of them.</span>`,
+        ``,
+        `<span class="kw">while</span> <span class="kw">True</span><span class="op">:</span>`,
+        `    <span class="fn">camera</span><span class="op">.</span><span class="fn">rise</span><span class="op">()</span>`,
+        `    <span class="fn">camera</span><span class="op">.</span><span class="fn">fall</span><span class="op">(</span><span class="fn">into</span><span class="op">=</span><span class="fn">only</span><span class="op">)</span>`,
+        `    <span class="fn">light</span><span class="op">.</span><span class="fn">run_down</span><span class="op">(</span><span class="fn">only</span><span class="op">.</span><span class="fn">root</span><span class="op">())</span>`,
+        ``,
+      ];
+
+      const codeTrack = document.getElementById('codeTrack');
+      const buildCodeBlock = () =>
+        CODE_LINES.map((html, i) =>
+          `<div class="code-line"><span class="ln">${i + 1}</span><span>${html || ' '}</span></div>`
+        ).join('');
+      // Duplicate once for seamless infinite scrolling
+      codeTrack.innerHTML = buildCodeBlock() + buildCodeBlock();
+
+      // ==========================================================
+      // 3. AUDIO CONTROLLER (Mobile & Desktop Safe)
+      // ==========================================================
+      const audio = document.getElementById('bgMusic');
+      const musicBtn = document.getElementById('musicBtn');
+      const musicLabel = document.getElementById('musicLabel');
+      const tapHint = document.getElementById('tapHint');
+      let audioStarted = false;
+
+      function updateAudioUI() {
+        if (!audio.paused) {
+          musicBtn.classList.add('playing');
+          musicLabel.textContent = 'Music On';
+          tapHint.classList.add('hidden');
+        } else {
+          musicBtn.classList.remove('playing');
+          musicLabel.textContent = audioStarted ? 'Muted' : 'Tap for Music';
+        }
+      }
+
+      async function startAudio() {
+        try {
+          await audio.play();
+          audioStarted = true;
+          updateAudioUI();
+        } catch (err) {
+          // Wait for explicit click if browser blocks autoplay
+        }
+      }
+
+      musicBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (audio.paused) {
+          startAudio();
+        } else {
+          audio.pause();
+          updateAudioUI();
+        }
+      });
+
+      const unlockOnce = () => {
+        if (audio.paused && !audioStarted) {
+          startAudio();
+        }
+      };
+      window.addEventListener('pointerdown', unlockOnce, { passive: true });
+      window.addEventListener('keydown', unlockOnce, { passive: true });
+
+      // ==========================================================
+      // 4. PRE-RENDERED PROCEDURAL FLOWER SPRITES
+      // ==========================================================
+      function createFlowerSprite(palette, size = 48, petals = 6, glow = false) {
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const g = c.getContext('2d');
+        const cx = size / 2;
+        const cy = size / 2;
+        const r = size * 0.37;
+
+        if (glow) {
+          const halo = g.createRadialGradient(cx, cy, r * 0.1, cx, cy, size * 0.5);
+          halo.addColorStop(0, palette.glow || 'rgba(255, 225, 232, 0.7)');
+          halo.addColorStop(1, 'rgba(255, 120, 150, 0)');
+          g.fillStyle = halo;
+          g.fillRect(0, 0, size, size);
+        }
+
+        // Outer petals
+        for (let i = 0; i < petals; i++) {
+          const a = (i / petals) * Math.PI * 2;
+          g.save();
+          g.translate(cx, cy);
+          g.rotate(a);
+          const grad = g.createRadialGradient(r * 0.35, 0, 1, r * 0.45, 0, r * 0.85);
+          grad.addColorStop(0, palette.inner);
+          grad.addColorStop(0.55, palette.mid);
+          grad.addColorStop(1, palette.outer);
+          g.fillStyle = grad;
+          g.beginPath();
+          g.ellipse(r * 0.48, 0, r * 0.55, r * 0.31, 0, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        }
+
+        // Inner offset petals
+        for (let i = 0; i < petals; i++) {
+          const a = ((i + 0.5) / petals) * Math.PI * 2;
+          g.save();
+          g.translate(cx, cy);
+          g.rotate(a);
+          g.fillStyle = palette.inner;
+          g.globalAlpha = 0.85;
+          g.beginPath();
+          g.ellipse(r * 0.28, 0, r * 0.34, r * 0.2, 0, 0, Math.PI * 2);
+          g.fill();
+          g.restore();
+        }
+
+        // Bright center stamen
+        const core = g.createRadialGradient(cx, cy, 0, cx, cy, r * 0.26);
+        core.addColorStop(0, palette.core);
+        core.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = core;
+        g.beginPath();
+        g.arc(cx, cy, r * 0.26, 0, Math.PI * 2);
+        g.fill();
+
+        return c;
+      }
+
+      const SPRITES = {
+        deep: [
+          createFlowerSprite({ inner: '#7d0818', mid: '#4b030c', outer: '#220106', core: '#b3182e' }, 44, 6),
+          createFlowerSprite({ inner: '#8f0a1d', mid: '#580410', outer: '#280107', core: '#c7223a' }, 44, 5),
+        ],
+        crimson: [
+          createFlowerSprite({ inner: '#d91c3b', mid: '#980b23', outer: '#4b030e', core: '#ff8da1' }, 48, 6),
+          createFlowerSprite({ inner: '#e82949', mid: '#a80e28', outer: '#570412', core: '#ffa5b6' }, 48, 7),
+        ],
+        rose: [
+          createFlowerSprite({ inner: '#ff6b8d', mid: '#d1264f', outer: '#6e0b23', core: '#ffe6ec' }, 48, 6, true),
+          createFlowerSprite({ inner: '#ff89a6', mid: '#de3b63', outer: '#7a102b', core: '#fff2f5' }, 48, 7, true),
+        ],
+        white: [
+          createFlowerSprite({
+            inner: '#ffffff',
+            mid: '#ffdce5',
+            outer: '#e88aa3',
+            core: '#fff8d6',
+            glow: 'rgba(255, 232, 238, 0.72)'
+          }, 56, 7, true),
+        ],
+        skin: [
+          createFlowerSprite({
+            inner: '#fff5f2',
+            mid: '#f2c5be',
+            outer: '#c97b7a',
+            core: '#ffffff',
+            glow: 'rgba(255, 224, 218, 0.45)'
+          }, 42, 6, true),
+        ],
+      };
+
+      // ==========================================================
+      // 5. CANVAS SETUP & DATA STRUCTURES
+      // ==========================================================
+      const visualWrap = document.getElementById('visualWrap');
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+
+      let W = 400;
+      let H = 560;
+      let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      let textFlowers = [];
+      let heartFlowers = [];
+      let portraitFlowers = [];
+      let portraitUnderCanvas = null;
+      let portraitLoaded = false;
+      let portraitHasPixels = false;
+
+      // Ambient drifting petals + bokeh sparkles
+      const ambientPetals = Array.from({ length: 42 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        size: 3 + Math.random() * 6,
+        vx: (Math.random() - 0.5) * 0.015,
+        vy: 0.008 + Math.random() * 0.018,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 1.4,
+        alpha: 0.25 + Math.random() * 0.55,
+        hue: Math.random() > 0.28 ? 'red' : 'gold',
+      }));
+
+      // Tunnel petals for the camera dive vortex
+      const tunnelPetals = Array.from({ length: 170 }, (_, i) => {
+        const angle = (i * 2.39996) + (Math.random() - 0.5) * 0.3;
+        return {
+          angle,
+          radius: 0.14 + Math.random() * 0.86,
+          z: Math.random(),
+          size: 16 + Math.random() * 28,
+          rot: Math.random() * Math.PI * 2,
+          sprite: Math.random() > 0.82 ? SPRITES.rose[0] : (Math.random() > 0.35 ? SPRITES.crimson[0] : SPRITES.deep[0]),
+        };
+      });
+
+      // Hero flower golden filament seeds
+      const HERO_THREADS = Array.from({ length: 96 }, (_, k) => ({
+        angle: k * 2.39996,
+        ring: Math.sqrt((k + 0.5) / 96),
+        height: 0.55 + Math.random() * 0.55,
+        phase: Math.random() * Math.PI * 2,
+        curve: (Math.random() - 0.5) * 0.38,
+      }));
+
+      // ==========================================================
+      // 6. SCENE 1 GENERATOR: "HAPPY BIRTHDAY" 3D FLORAL LETTERS
+      // ==========================================================
+      function buildTextFlowers() {
+        const off = document.createElement('canvas');
+        const ow = Math.max(320, Math.floor(W));
+        const oh = Math.max(360, Math.floor(H));
+        off.width = ow;
+        off.height = oh;
+        const g = off.getContext('2d');
+
+        g.clearRect(0, 0, ow, oh);
+        g.fillStyle = '#ffffff';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+
+        // Fit "HAPPY" and "BIRTHDAY" boldly and cleanly
+        let f1 = Math.floor(ow * 0.27);
+        g.font = `900 ${f1}px "Montserrat", "Arial Black", sans-serif`;
+        while (g.measureText('HAPPY').width > ow * 0.86 && f1 > 24) {
+          f1 -= 2;
+          g.font = `900 ${f1}px "Montserrat", "Arial Black", sans-serif`;
+        }
+        const y1 = oh * 0.455;
+        g.fillText('HAPPY', ow / 2, y1);
+
+        let f2 = Math.floor(ow * 0.175);
+        g.font = `900 ${f2}px "Montserrat", "Arial Black", sans-serif`;
+        while (g.measureText('BIRTHDAY').width > ow * 0.90 && f2 > 20) {
+          f2 -= 2;
+          g.font = `900 ${f2}px "Montserrat", "Arial Black", sans-serif`;
+        }
+        const y2 = y1 + f1 * 0.84;
+        g.fillText('BIRTHDAY', ow / 2, y2);
+
+        const imgData = g.getImageData(0, 0, ow, oh).data;
+        const points = [];
+        const step = Math.max(5, Math.round(ow / 74));
+
+        const alphaAt = (x, y) => {
+          if (x < 0 || y < 0 || x >= ow || y >= oh) return 0;
+          return imgData[(y * ow + x) * 4 + 3];
+        };
+
+        for (let y = 0; y < oh; y += step) {
+          for (let x = 0; x < ow; x += step) {
+            if (alphaAt(x, y) > 128) {
+              // Estimate 3D interior depth from neighboring pixels
+              const d = step * 1.4;
+              let inside = 0;
+              const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+              for (const [dx, dy] of dirs) {
+                if (alphaAt(Math.round(x + dx * d), Math.round(y + dy * d)) > 128) inside++;
+              }
+              const depth = inside / 8; // 0 = rim, 1 = puffed ridge
+
+              const jx = x + (Math.random() - 0.5) * step * 1.15;
+              const jy = y + (Math.random() - 0.5) * step * 1.15;
+
+              // Hero flower sits right atop the center of HAPPY
+              const heroX = ow * 0.5;
+              const heroY = y1 - f1 * 0.44;
+              const distFromHero = Math.hypot(jx - heroX, jy - heroY) / (oh * 0.72);
+
+              let sprite;
+              const r = Math.random();
+              if (depth > 0.78 && r > 0.86) {
+                sprite = SPRITES.white[0];
+              } else if (depth > 0.65 && r > 0.58) {
+                sprite = SPRITES.rose[r > 0.78 ? 1 : 0];
+              } else if (depth > 0.35 && r > 0.25) {
+                sprite = SPRITES.crimson[r > 0.6 ? 1 : 0];
+              } else {
+                sprite = SPRITES.deep[r > 0.5 ? 1 : 0];
+              }
+
+              points.push({
+                x: jx,
+                y: jy,
+                depth,
+                dist: distFromHero,
+                size: (step * 2.05) * (0.72 + depth * 0.52) * (0.85 + Math.random() * 0.35),
+                rot: Math.random() * Math.PI * 2,
+                phase: Math.random() * Math.PI * 2,
+                sprite,
+                isHighlight: sprite === SPRITES.white[0] || sprite === SPRITES.rose[1],
+              });
+            }
+          }
+        }
+
+        // Draw deeper rim flowers first, puffed bright blossoms on top
+        points.sort((a, b) => a.depth - b.depth);
+        textFlowers = points;
+        textFlowers.heroPos = { x: ow * 0.5, y: y1 - f1 * 0.45 };
+      }
+
+      // ==========================================================
+      // 7. SCENE 2 GENERATOR: BEATING 3D FLORAL HEART
+      // ==========================================================
+      function buildHeartFlowers() {
+        const cx = W * 0.5;
+        const cy = H * 0.54;
+        const scale = Math.min(W, H) * 0.0245;
+        const points = [];
+        const total = 1850;
+
+        for (let i = 0; i < total; i++) {
+          const t = Math.random() * Math.PI * 2;
+          // Distribute densely across the 3D volume
+          const rad = Math.pow(Math.random(), 0.56);
+          const hx = 16 * Math.pow(Math.sin(t), 3);
+          const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+          const ox = hx * scale * rad;
+          const oy = hy * scale * rad;
+
+          // 3D inflated dome lighting (brighter slightly upper-left center, deeper near rim)
+          const z = Math.sqrt(Math.max(0.02, 1 - rad * rad));
+          const light = Math.min(1, z * 0.85 + (1 - rad) * 0.35 - (oy / (18 * scale)) * 0.15);
+
+          const heroY = cy - 5.2 * scale;
+          const distFromHero = Math.hypot(ox, (cy + oy) - heroY) / (scale * 34);
+
+          let sprite;
+          const r = Math.random();
+          if (light > 0.72 && r > 0.86) {
+            sprite = SPRITES.white[0];
+          } else if (light > 0.58 && r > 0.62) {
+            sprite = SPRITES.rose[r > 0.8 ? 1 : 0];
+          } else if (light > 0.28 && r > 0.22) {
+            sprite = SPRITES.crimson[r > 0.55 ? 1 : 0];
+          } else {
+            sprite = SPRITES.deep[r > 0.5 ? 1 : 0];
+          }
+
+          points.push({
+            ox,
+            oy,
+            z,
+            dist: distFromHero,
+            size: (Math.min(W, H) * 0.036) * (0.68 + z * 0.55) * (0.8 + Math.random() * 0.4),
+            rot: Math.random() * Math.PI * 2,
+            phase: Math.random() * Math.PI * 2,
+            sprite,
+            isHighlight: sprite === SPRITES.white[0] || sprite === SPRITES.rose[1],
+          });
+        }
+
+        points.sort((a, b) => a.z - b.z);
+        heartFlowers = points;
+        heartFlowers.center = { x: cx, y: cy };
+        heartFlowers.heroPos = { x: cx, y: cy - 5.5 * scale };
+      }
+
+      // ==========================================================
+      // 8. SCENE 3 GENERATOR: FLORAL MOSAIC OF 52623.JPG
+      // ==========================================================
+      const portraitImg = new Image();
+      portraitImg.onload = () => {
+        portraitLoaded = true;
+        buildPortraitFlowers();
+      };
+      portraitImg.onerror = () => {
+        portraitLoaded = false;
+      };
+      portraitImg.src = PHOTO_SRC;
+
+      function buildPortraitFlowers() {
+        if (!portraitLoaded) return;
+
+        const pw = Math.floor(Math.min(W * 0.88, H * 0.76));
+        const ph = Math.floor(pw * 1.12);
+        const px0 = (W - pw) / 2;
+        const py0 = H * 0.53 - ph * 0.5;
+
+        // Prepare cropped & feathered portrait offscreen canvas
+        const off = document.createElement('canvas');
+        off.width = pw;
+        off.height = ph;
+        const g = off.getContext('2d');
+
+        const iw = portraitImg.naturalWidth;
+        const ih = portraitImg.naturalHeight;
+        const imgAspect = iw / ih;
+        const boxAspect = pw / ph;
+
+        let sx = 0, sy = 0, sw = iw, sh = ih;
+        if (imgAspect > boxAspect) {
+          // Landscape photo (like 52623.jpg): center crop focused around her face & flowing hair
+          sw = ih * boxAspect;
+          sx = Math.max(0, Math.min(iw - sw, iw * 0.45 - sw * 0.5));
+        } else {
+          sh = iw / boxAspect;
+          sy = Math.max(0, (ih - sh) * 0.35);
+        }
+
+        g.drawImage(portraitImg, sx, sy, sw, sh, 0, 0, pw, ph);
+
+        // Save softly feathered portrait layer so facial features (eyes/lips) remain unmistakably crisp
+        const under = document.createElement('canvas');
+        under.width = pw;
+        under.height = ph;
+        const ug = under.getContext('2d');
+        ug.drawImage(off, 0, 0);
+        ug.globalCompositeOperation = 'destination-in';
+        const maskGrad = ug.createRadialGradient(pw * 0.47, ph * 0.48, pw * 0.14, pw * 0.48, ph * 0.50, pw * 0.49);
+        maskGrad.addColorStop(0, 'rgba(255,255,255,0.92)');
+        maskGrad.addColorStop(0.55, 'rgba(255,255,255,0.68)');
+        maskGrad.addColorStop(0.84, 'rgba(255,255,255,0.16)');
+        maskGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ug.fillStyle = maskGrad;
+        ug.fillRect(0, 0, pw, ph);
+        portraitUnderCanvas = under;
+        portraitUnderCanvas.box = { x: px0, y: py0, w: pw, h: ph };
+
+        // Hero flower sits tucked gracefully in the upper-left side of her hair
+        const heroPos = { x: px0 + pw * 0.25, y: py0 + ph * 0.30 };
+        const points = [];
+
+        let data = null;
+        try {
+          data = g.getImageData(0, 0, pw, ph).data;
+          portraitHasPixels = true;
+        } catch (err) {
+          // Local file:// fallback if browser restricts getImageData
+          portraitHasPixels = false;
+        }
+
+        const step = Math.max(6, Math.round(pw / 52));
+        for (let y = 0; y < ph; y += step) {
+          for (let x = 0; x < pw; x += step) {
+            // Organic portrait oval silhouette (slightly wider at bottom for flowing hair)
+            const nx = (x / pw - 0.50) / 0.47;
+            const ny = (y / ph - 0.51) / 0.49;
+            const hairFlare = ny > 0 ? ny * 0.14 : 0;
+            const ellipse = (nx * nx) / (1 + hairFlare) + ny * ny;
+            if (ellipse > 1.0 + (Math.random() - 0.5) * 0.16) continue;
+
+            const sxPos = px0 + x + (Math.random() - 0.5) * step * 1.1;
+            const syPos = py0 + y + (Math.random() - 0.5) * step * 1.1;
+            const distFromHero = Math.hypot(sxPos - heroPos.x, syPos - heroPos.y) / (pw * 1.15);
+
+            // Detect face region vs surrounding hair/floral frame
+            const fnx = (x / pw - 0.43) / 0.27;
+            const fny = (y / ph - 0.44) / 0.31;
+            const faceDist = fnx * fnx + fny * fny;
+
+            let lum = 0.2;
+            let r = 180, gr = 40, b = 60;
+            if (data) {
+              const idx = (y * pw + x) * 4;
+              r = data[idx];
+              gr = data[idx + 1];
+              b = data[idx + 2];
+              lum = (0.299 * r + 0.587 * gr + 0.114 * b) / 255;
+            }
+
+            // Exclude plain light background wall on far left outside her face/hair
+            if (x < pw * 0.24 && lum > 0.35 && faceDist > 0.95) {
+              if (Math.random() > 0.32) continue;
+              lum *= 0.25;
+            }
+
+            let isFacePetal = false;
+            let sprite;
+            let size;
+            let alpha = 0.95;
+
+            if (faceDist < 0.92 && lum > 0.26) {
+              // Luminous pearlescent mini flowers sculpting her face while preserving clarity
+              isFacePetal = true;
+              sprite = lum > 0.58 ? SPRITES.white[0] : SPRITES.skin[0];
+              size = step * (1.25 + lum * 0.75);
+              alpha = 0.32 + lum * 0.45;
+            } else {
+              // Lush crimson, burgundy & rose blossoms forming her flowing hair
+              const edgeFade = Math.max(0, 1 - ellipse * 0.85);
+              const rnd = Math.random();
+              if (rnd > 0.90 && edgeFade > 0.25) {
+                sprite = SPRITES.rose[1];
+              } else if (rnd > 0.68 && edgeFade > 0.15) {
+                sprite = SPRITES.rose[0];
+              } else if (rnd > 0.32) {
+                sprite = SPRITES.crimson[rnd > 0.5 ? 1 : 0];
+              } else {
+                sprite = SPRITES.deep[rnd > 0.16 ? 1 : 0];
+              }
+              size = step * (1.75 + (1 - edgeFade) * 0.65) * (0.8 + Math.random() * 0.45);
+              alpha = 0.58 + edgeFade * 0.42;
+            }
+
+            points.push({
+              x: sxPos,
+              y: syPos,
+              dist: distFromHero,
+              size,
+              alpha,
+              isFacePetal,
+              windAmp: isFacePetal ? 0.6 : (2.2 + (1 - Math.min(1, faceDist)) * 1.4),
+              rot: Math.random() * Math.PI * 2,
+              phase: Math.random() * Math.PI * 2,
+              sprite,
+            });
+          }
+        }
+
+        // Draw hair flowers first, delicate face petals layered softly over
+        points.sort((a, b) => (a.isFacePetal ? 1 : 0) - (b.isFacePetal ? 1 : 0));
+        portraitFlowers = points;
+        portraitFlowers.heroPos = heroPos;
+      }
+
+      // ==========================================================
+      // 9. HERO GLOWING FLOWER (only = flower(60, 122))
+      //    Smoothly interpolates between side/3-4 view (tilt=0)
+      //    and full top-down lotus bloom (tilt=1)
+      // ==========================================================
+      function drawHeroFlower(x, y, baseRadius, tilt, time, alpha = 1) {
+        if (alpha <= 0.005) return;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = alpha;
+
+        const squashY = 0.34 + 0.66 * tilt;
+
+        // Soft radiant outer aura
+        const glowR = baseRadius * (2.25 + tilt * 0.5);
+        const aura = ctx.createRadialGradient(0, 0, baseRadius * 0.1, 0, 0, glowR);
+        aura.addColorStop(0, 'rgba(255, 240, 235, 0.55)');
+        aura.addColorStop(0.35, 'rgba(255, 195, 205, 0.24)');
+        aura.addColorStop(0.7, 'rgba(210, 75, 105, 0.07)');
+        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Draw 3 concentric layers of pointed glowing lotus petals
+        const layers = [
+          { count: 22, len: 1.05, wid: 0.21, offset: 0.0, c1: '#e69aad', c2: '#fff2f4' },
+          { count: 18, len: 0.82, wid: 0.19, offset: 0.18, c1: '#f4bcc8', c2: '#ffffff' },
+          { count: 14, len: 0.56, wid: 0.17, offset: 0.35, c1: '#ffdfe5', c2: '#ffffff' },
+        ];
+
+        ctx.save();
+        ctx.scale(1, squashY);
+        for (const layer of layers) {
+          for (let i = 0; i < layer.count; i++) {
+            const a = (i / layer.count) * Math.PI * 2 + layer.offset + Math.sin(time * 0.7) * 0.04;
+            ctx.save();
+            ctx.rotate(a);
+            const pLen = baseRadius * layer.len;
+            const pWid = baseRadius * layer.wid;
+            const grad = ctx.createLinearGradient(0, 0, pLen, 0);
+            grad.addColorStop(0, layer.c1);
+            grad.addColorStop(0.65, layer.c2);
+            grad.addColorStop(1, 'rgba(255, 250, 245, 0.96)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(pLen * 0.55, -pWid, pLen, 0);
+            ctx.quadraticCurveTo(pLen * 0.55, pWid, 0, 0);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+
+        // Luminous dark-crimson portal center when diving into top-down view
+        if (tilt > 0.35) {
+          const portalAlpha = (tilt - 0.35) / 0.65;
+          const pr = baseRadius * 0.28 * portalAlpha;
+          const pGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, pr);
+          pGrad.addColorStop(0, `rgba(115, 8, 25, ${0.92 * portalAlpha})`);
+          pGrad.addColorStop(0.65, `rgba(175, 22, 48, ${0.65 * portalAlpha})`);
+          pGrad.addColorStop(1, 'rgba(255, 200, 210, 0)');
+          ctx.fillStyle = pGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, pr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Golden-tipped glowing filaments rising upward (side view) or fanning radially (top-down)
+        const threadLenBase = baseRadius * (1.58 - tilt * 0.28);
+        ctx.lineCap = 'round';
+
+        for (let i = 0; i < HERO_THREADS.length; i++) {
+          const th = HERO_THREADS[i];
+          const sway = Math.sin(time * 1.9 + th.phase) * 0.08;
+          const ang = th.angle + sway;
+          const baseX = Math.cos(ang) * baseRadius * 0.24 * th.ring;
+          const baseY = Math.sin(ang) * baseRadius * 0.24 * th.ring * squashY;
+
+          // Side-view vertical fountain vs top-down radial burst
+          const sideTipX = baseX + (Math.cos(ang) * 0.52 + th.curve + sway) * baseRadius * th.ring * 1.35;
+          const sideTipY = baseY - threadLenBase * th.height * (0.72 + (1 - th.ring) * 0.42);
+
+          const topTipX = Math.cos(ang) * threadLenBase * (0.45 + th.ring * 0.72);
+          const topTipY = Math.sin(ang) * threadLenBase * (0.45 + th.ring * 0.72);
+
+          const tipX = sideTipX * (1 - tilt) + topTipX * tilt;
+          const tipY = sideTipY * (1 - tilt) + topTipY * tilt;
+          const ctrlX = (baseX + tipX) * 0.5 + th.curve * baseRadius * 0.25;
+          const ctrlY = (baseY + tipY) * 0.5 - (1 - tilt) * baseRadius * 0.18;
+
+          ctx.strokeStyle = 'rgba(255, 240, 220, 0.36)';
+          ctx.lineWidth = Math.max(0.75, baseRadius * 0.014);
+          ctx.beginPath();
+          ctx.moveTo(baseX, baseY);
+          ctx.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+          ctx.stroke();
+
+          // Glowing golden bead tip (tip=GOLD)
+          const tipR = Math.max(1.1, baseRadius * 0.025);
+          ctx.fillStyle = '#ffe7a8';
+          ctx.beginPath();
+          ctx.arc(tipX, tipY, tipR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // ==========================================================
+      // 10. AMBIENT FLOATING PETALS & SPARKLES
+      // ==========================================================
+      function drawAmbient(dt, time) {
+        for (const p of ambientPetals) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vrot * dt;
+          if (p.y > 1.06) { p.y = -0.05; p.x = Math.random(); }
+          if (p.x < -0.05) p.x = 1.05;
+          if (p.x > 1.05) p.x = -0.05;
+
+          const px = p.x * W;
+          const py = p.y * H;
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(time * 2 + p.rot));
+          if (p.hue === 'gold') {
+            ctx.fillStyle = '#ffe2a8';
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = '#a81832';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.size * 0.65, p.size * 0.35, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      // ==========================================================
+      // 11. DIVE / PETAL VORTEX TRANSITION
+      // ==========================================================
+      function drawDiveTransition(u, time, fromHero, toHero) {
+        // u goes 0 -> 1 over ~2.2 seconds
+        // 0.00 - 0.36: Zoom into hero flower & tilt to top-down
+        // 0.36 - 0.72: Rush through swirling red petal tunnel
+        // 0.72 - 1.00: Emerge onto floating hero flower settling into next scene
+        const cx = W * 0.5;
+        const cy = H * 0.48;
+        const baseR = Math.min(W, H) * 0.115;
+
+        if (u < 0.38) {
+          const p = u / 0.38;
+          const ease = p * p * (3 - 2 * p);
+          const hx = fromHero.x + (cx - fromHero.x) * ease;
+          const hy = fromHero.y + (cy - fromHero.y) * ease;
+          const scale = 1 + Math.pow(p, 2.3) * 4.8;
+          const alpha = p > 0.8 ? 1 - (p - 0.8) / 0.2 : 1;
+          drawHeroFlower(hx, hy, baseR * scale, ease, time, alpha);
+        }
+
+        if (u > 0.28 && u < 0.78) {
+          const tp = (u - 0.28) / 0.50;
+          const tunnelAlpha = Math.sin(tp * Math.PI);
+          ctx.save();
+          ctx.translate(cx, cy);
+
+          // Deep crimson core flash
+          const core = ctx.createRadialGradient(0, 0, 0, 0, 0, Math.max(W, H) * 0.6);
+          core.addColorStop(0, `rgba(110, 10, 24, ${0.42 * tunnelAlpha})`);
+          core.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = core;
+          ctx.fillRect(-cx, -cy, W, H);
+
+          for (const pt of tunnelPetals) {
+            const z = (pt.z - tp * 1.85 + 3) % 1;
+            const persp = 0.08 + Math.pow(1 - z, 2.4) * 2.2;
+            const dist = pt.radius * Math.max(W, H) * 0.58 * persp;
+            const ang = pt.angle + tp * 1.1;
+            const px = Math.cos(ang) * dist;
+            const py = Math.sin(ang) * dist;
+            const sz = pt.size * (0.4 + persp * 2.4);
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(ang + pt.rot);
+            ctx.globalAlpha = Math.min(1, tunnelAlpha * (1 - z * 0.7) * 1.2);
+            ctx.drawImage(pt.sprite, -sz / 2, -sz / 2, sz, sz);
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        if (u > 0.66) {
+          const p = (u - 0.66) / 0.34;
+          const ease = 1 - Math.pow(1 - p, 3);
+          const hx = cx + (toHero.x - cx) * ease;
+          const hy = cy + (toHero.y - cy) * ease;
+          const scale = 0.45 + 0.55 * ease;
+          const tilt = (1 - ease) * 0.85;
+          drawHeroFlower(hx, hy, baseR * scale, tilt, time, ease);
+        }
+      }
+
+      // ==========================================================
+      // 12. RENDER EACH MAIN SCENE
+      // ==========================================================
+      function drawTextScene(localT, dur, time) {
+        const bloomWave = Math.min(1.6, localT * 0.72);
+        const exitFade = localT > dur - 0.65 ? Math.max(0, (dur - localT) / 0.65) : 1;
+        const ripple = (localT * 0.55) % 1.8;
+
+        for (let i = 0; i < textFlowers.length; i++) {
+          const f = textFlowers[i];
+          const progress = Math.max(0, Math.min(1, (bloomWave - f.dist * 0.95) * 2.6));
+          if (progress <= 0.01) continue;
+
+          const ease = 1 - Math.pow(1 - progress, 3);
+          const shimmer = Math.exp(-Math.pow((f.dist - ripple) * 5.2, 2));
+          const sz = f.size * ease * (1 + shimmer * 0.22);
+          const swayX = Math.sin(time * 1.6 + f.phase) * 0.9;
+          const swayY = Math.cos(time * 1.3 + f.phase) * 0.9;
+
+          ctx.save();
+          ctx.translate(f.x + swayX, f.y + swayY);
+          ctx.rotate(f.rot + Math.sin(time + f.phase) * 0.08);
+          ctx.globalAlpha = ease * exitFade * (f.isHighlight ? 0.95 : 0.92);
+          ctx.drawImage(f.sprite, -sz / 2, -sz / 2, sz, sz);
+          if (shimmer > 0.35 && f.depth > 0.55) {
+            ctx.globalAlpha = shimmer * 0.55 * exitFade;
+            ctx.drawImage(SPRITES.white[0], -sz * 0.55, -sz * 0.55, sz * 1.1, sz * 1.1);
+          }
+          ctx.restore();
+        }
+
+        const hp = textFlowers.heroPos || { x: W * 0.5, y: H * 0.28 };
+        drawHeroFlower(hp.x, hp.y, Math.min(W, H) * 0.118, 0.02, time, 1);
+      }
+
+      function drawHeartScene(localT, dur, time) {
+        const bloomWave = Math.min(1.6, localT * 0.78);
+        const exitFade = localT > dur - 0.65 ? Math.max(0, (dur - localT) / 0.65) : 1;
+
+        // 107 BPM double-thump heartbeat (by=beat(107))
+        const bps = 107 / 60;
+        const cycle = (time * bps) % 1;
+        const beat1 = Math.exp(-Math.pow((cycle - 0.12) * 14, 2));
+        const beat2 = Math.exp(-Math.pow((cycle - 0.28) * 16, 2)) * 0.65;
+        const beatScale = 1 + (beat1 + beat2) * 0.048;
+
+        const center = heartFlowers.center || { x: W * 0.5, y: H * 0.54 };
+        const ripple = (localT * 0.6) % 1.7;
+
+        for (let i = 0; i < heartFlowers.length; i++) {
+          const f = heartFlowers[i];
+          const progress = Math.max(0, Math.min(1, (bloomWave - f.dist * 0.9) * 2.8));
+          if (progress <= 0.01) continue;
+
+          const ease = 1 - Math.pow(1 - progress, 3);
+          const shimmer = Math.exp(-Math.pow((f.dist - ripple) * 4.5, 2));
+          const px = center.x + f.ox * beatScale;
+          const py = center.y + f.oy * beatScale;
+          const sz = f.size * ease * (1 + (beat1 + beat2) * 0.06 + shimmer * 0.18);
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(f.rot + Math.sin(time * 1.1 + f.phase) * 0.07);
+          ctx.globalAlpha = ease * exitFade;
+          ctx.drawImage(f.sprite, -sz / 2, -sz / 2, sz, sz);
+          if (shimmer > 0.4 && f.z > 0.48) {
+            ctx.globalAlpha = shimmer * 0.45 * exitFade;
+            ctx.drawImage(SPRITES.white[0], -sz * 0.52, -sz * 0.52, sz * 1.04, sz * 1.04);
+          }
+          ctx.restore();
+        }
+
+        const hp = heartFlowers.heroPos || { x: W * 0.5, y: H * 0.34 };
+        const heroY = center.y + (hp.y - center.y) * beatScale;
+        drawHeroFlower(hp.x, heroY, Math.min(W, H) * 0.118, 0.03, time, 1);
+      }
+
+      function drawPortraitScene(localT, dur, time) {
+        const bloomWave = Math.min(1.65, localT * 0.62);
+        const exitFade = localT > dur - 0.65 ? Math.max(0, (dur - localT) / 0.65) : 1;
+
+        // 1. Softly reveal the feathered portrait beneath the floral petals
+        if (portraitUnderCanvas) {
+          const b = portraitUnderCanvas.box;
+          const faceReveal = Math.min(1, Math.max(0, (localT - 0.25) * 0.65)) * exitFade;
+          ctx.save();
+          // Warm dark silhouette first, then luminous bloom
+          ctx.globalAlpha = (0.14 + faceReveal * 0.72) * exitFade;
+          ctx.drawImage(portraitUnderCanvas, b.x, b.y, b.w, b.h);
+          ctx.restore();
+        }
+
+        // 2. Bloom thousands of hair & face petals radiating out from the hero flower
+        for (let i = 0; i < portraitFlowers.length; i++) {
+          const f = portraitFlowers[i];
+          const progress = Math.max(0, Math.min(1, (bloomWave - f.dist * 0.95) * 2.5));
+          if (progress <= 0.01) continue;
+
+          const ease = 1 - Math.pow(1 - progress, 3);
+          const windX = Math.sin(time * 1.5 + f.phase) * f.windAmp;
+          const windY = Math.cos(time * 1.2 + f.phase) * (f.windAmp * 0.55);
+          const sz = f.size * ease;
+
+          ctx.save();
+          ctx.translate(f.x + windX, f.y + windY);
+          ctx.rotate(f.rot + Math.sin(time * 0.9 + f.phase) * 0.09);
+          ctx.globalAlpha = f.alpha * ease * exitFade;
+          ctx.drawImage(f.sprite, -sz / 2, -sz / 2, sz, sz);
+          ctx.restore();
+        }
+
+        // 3. Hero flower nestled gently in the upper-left side of her hair
+        const hp = portraitFlowers.heroPos || { x: W * 0.30, y: H * 0.34 };
+        drawHeroFlower(hp.x, hp.y, Math.min(W, H) * 0.112, 0.22, time, 1);
+      }
+
+      // ==========================================================
+      // 13. RESIZE & MAIN ANIMATION LOOP
+      // ==========================================================
+      function resize() {
+        const rect = visualWrap.getBoundingClientRect();
+        W = Math.max(280, rect.width);
+        H = Math.max(300, rect.height);
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        buildTextFlowers();
+        buildHeartFlowers();
+        if (portraitLoaded) buildPortraitFlowers();
+      }
+
+      window.addEventListener('resize', resize);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(resize);
+      }
+      resize();
+
+      let startTime = performance.now();
+      let lastTime = startTime;
+
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const elapsed = (now - startTime) / 1000;
+        const cycleT = elapsed % CYCLE_DURATION;
+
+        // Clear pure black backdrop
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, W, H);
+
+        // Ambient petals & golden dust
+        drawAmbient(dt, elapsed);
+
+        // Active phase lookup
+        const phase = PHASES.find((p) => cycleT >= p.start && cycleT < p.end) || PHASES[0];
+        const localT = cycleT - phase.start;
+        const dur = phase.end - phase.start;
+
+        const textHero = textFlowers.heroPos || { x: W * 0.5, y: H * 0.28 };
+        const heartHero = heartFlowers.heroPos || { x: W * 0.5, y: H * 0.34 };
+        const portraitHero = portraitFlowers.heroPos || { x: W * 0.30, y: H * 0.34 };
+
+        if (phase.name === 'text') {
+          drawTextScene(localT, dur, elapsed);
+        } else if (phase.name === 'dive1') {
+          drawDiveTransition(localT / dur, elapsed, textHero, heartHero);
+        } else if (phase.name === 'heart') {
+          drawHeartScene(localT, dur, elapsed);
+        } else if (phase.name === 'dive2') {
+          drawDiveTransition(localT / dur, elapsed, heartHero, portraitHero);
+        } else if (phase.name === 'portrait') {
+          drawPortraitScene(localT, dur, elapsed);
+        } else if (phase.name === 'dive3') {
+          drawDiveTransition(localT / dur, elapsed, portraitHero, textHero);
+        }
+
+        // Smooth continuous scroll for the bottom Python code synced to the cycle
+        const halfScrollHeight = codeTrack.scrollHeight / 2;
+        if (halfScrollHeight > 0) {
+          const offset = (cycleT / CYCLE_DURATION) * halfScrollHeight;
+          codeTrack.style.transform = `translate3d(0, -${offset.toFixed(2)}px, 0)`;
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
